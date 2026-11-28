@@ -1,6 +1,6 @@
 [package]
 name = "tao"
-version = "0.36.0"
+version = "0.38.0"
 description = "Cross-platform window manager library."
 authors = [
   "Tauri Programme within The Commons Conservancy",
@@ -54,7 +54,6 @@ rwh_06 = { package = "raw-window-handle", version = "0.6", features = [
 ], optional = true }
 bitflags = "2"
 crossbeam-channel = "0.5"
-async-channel = "2.3"
 url = "2"
 dpi = "0.1"
 
@@ -168,7 +167,8 @@ objc2-foundation = { version = "0.3", default-features = false, features = [
 ] }
 
 [target."cfg(any(target_os = \"linux\", target_os = \"dragonfly\", target_os = \"freebsd\", target_os = \"openbsd\", target_os = \"netbsd\"))".dependencies]
-gtk4 = { version = "0.11", features = ["v4_10"] }
+async-channel = "2"
+gtk4 = { version = "0.11", features = ["v4_12"] }
 gdk4-x11 = { version = "0.11", optional = true }
 gdk4-wayland = { version = "0.11", features = ["wayland_crate"] }
 x11-dl = { version = "2.21", optional = true }
@@ -176,6 +176,7 @@ parking_lot = "0.12"
 dlopen2 = "0.8.0"
 dbus = { version = "0.9", optional = true }
 libadwaita = { version = "0.9", optional = true }
+
 
 [patch.crates-io]
 wayland-scanner = { path = "../../vendor/wayland-scanner" }

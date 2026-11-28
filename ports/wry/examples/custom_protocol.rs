@@ -2,10 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-License-Identifier: MIT
 
-// Copyright 2020-2023 Tauri Programme within The Commons Conservancy
-// SPDX-License-Identifier: Apache-2.0
-// SPDX-License-Identifier: MIT
-
 use std::path::PathBuf;
 
 use tao::{
@@ -14,8 +10,8 @@ use tao::{
   window::WindowBuilder,
 };
 use wry::{
-  http::{header::CONTENT_TYPE, Request, Response},
   WebViewBuilder,
+  http::{Request, Response, header::CONTENT_TYPE},
 };
 
 pub fn main() -> wry::Result<()> {

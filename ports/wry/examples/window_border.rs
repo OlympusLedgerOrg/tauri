@@ -2,17 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-License-Identifier: MIT
 
-// Copyright 2020-2023 Tauri Programme within The Commons Conservancy
-// SPDX-License-Identifier: Apache-2.0
-// SPDX-License-Identifier: MIT
-
 use dpi::LogicalSize;
 use tao::{
   event::{Event, StartCause, WindowEvent},
   event_loop::{ControlFlow, EventLoopBuilder},
   window::WindowBuilder,
 };
-use wry::{http::Request, WebViewBuilder};
+use wry::{WebViewBuilder, http::Request};
 
 #[derive(Debug)]
 enum UserEvent {

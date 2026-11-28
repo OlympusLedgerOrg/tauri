@@ -441,7 +441,7 @@ impl<T: 'static> EventLoop<T> {
                   color.2,
                   color.3 as f64 / 255.0
                 );
-                css_provider.load_from_data(&theme);
+                css_provider.load_from_string(&theme);
 
                 gtk4::style_context_add_provider_for_display(
                   &display,
@@ -885,7 +885,7 @@ impl<T: 'static> EventLoop<T> {
                   id.0
                 );
 
-                provider.load_from_data(&theme);
+                provider.load_from_string(&theme);
 
                 gtk4::style_context_add_provider_for_display(
                   &display,

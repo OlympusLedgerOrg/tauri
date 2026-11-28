@@ -205,14 +205,10 @@ impl WebContextExt for super::WebContext {
               let mut result = Vec::new();
               let mut buffer = vec![0; BUFFER_LEN];
               while let Ok(count) = s.read(&mut buffer[..], cancellable) {
-                if count == BUFFER_LEN {
-                  result.append(&mut buffer);
-                  buffer.resize(BUFFER_LEN, 0);
-                } else {
-                  buffer.truncate(count);
-                  result.append(&mut buffer);
+                if count == 0 {
                   break;
                 }
+                result.extend_from_slice(&buffer[..count]);
               }
               result
             })
@@ -320,9 +316,9 @@ impl WebContextExt for super::WebContext {
     let network_session = &self.os.network_session;
 
     let download_started_handler = Rc::new(RefCell::new(download_started_handler));
-    let failed = Rc::new(RefCell::new(false));
 
     network_session.connect_download_started(move |_network_session, download| {
+      let failed = Rc::new(RefCell::new(false));
       let download_started_handler = download_started_handler.clone();
       download.connect_decide_destination(move |download, suggested_filename| {
         if let Some(uri) = download.request().and_then(|req| req.uri()) {
