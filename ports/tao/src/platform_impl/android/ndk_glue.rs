@@ -307,7 +307,7 @@ pub static PIPE: LazyLock<[OwnedFd; 2]> = LazyLock::new(|| {
   unsafe { libc::pipe(pipe.as_mut_ptr()) };
   pipe.map(|fd| unsafe { OwnedFd::from_raw_fd(fd) })
 });
-static EVENTS: Lazy<Mutex<VecDeque<Event>>> = Lazy::new(Default::default);
+static EVENTS: LazyLock<Mutex<VecDeque<Event>>> = LazyLock::new(Default::default);
 
 pub fn poll_events() -> Option<Event> {
   unsafe {
@@ -496,7 +496,7 @@ pub unsafe fn onCreate(
       activity_id,
       AndroidContext {
         java_vm: vm.get_java_vm_pointer() as *mut _,
-        context_jobject: activity.as_obj().as_raw() as *mut _,
+        context_jobject: activity.clone(),
         activity_name,
         window_created: false,
       },

@@ -105,6 +105,53 @@ use crate::util::Counter;
 
 static COUNTER: Counter = Counter::new();
 
+fn cookie_domain_matches(cookie_domain: Option<&str>, url_domain: Option<&str>) -> bool {
+  let (Some(cookie_domain), Some(url_domain)) = (cookie_domain, url_domain) else {
+    return false;
+  };
+
+  if cookie_domain.eq_ignore_ascii_case(url_domain) {
+    return true;
+  }
+
+  let cookie_domain = cookie_domain.trim_start_matches('.').to_ascii_lowercase();
+  let url_domain = url_domain.to_ascii_lowercase();
+
+  url_domain
+    .strip_suffix(&cookie_domain)
+    .map(|prefix| prefix.is_empty() || prefix.ends_with('.'))
+    .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+  use super::cookie_domain_matches;
+
+  #[test]
+  fn leading_dot_cookie_domain_matches_exact_host() {
+    assert!(cookie_domain_matches(
+      Some(".example.com"),
+      Some("example.com")
+    ));
+  }
+
+  #[test]
+  fn leading_dot_cookie_domain_matches_subdomain() {
+    assert!(cookie_domain_matches(
+      Some(".example.com"),
+      Some("www.example.com")
+    ));
+  }
+
+  #[test]
+  fn cookie_domain_requires_dot_boundary() {
+    assert!(!cookie_domain_matches(
+      Some(".example.com"),
+      Some("badexample.com")
+    ));
+  }
+}
+
 static WEBVIEW_STATE: LazyLock<RwLock<HashMap<String, WebViewState>>> =
   LazyLock::new(Default::default);
 

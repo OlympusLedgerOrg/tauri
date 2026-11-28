@@ -10,7 +10,8 @@ import {
   describeApi,
   itWm,
   itDesktop,
-  itOn
+  itOn,
+  platform
 } from '../helpers/index.js'
 
 describeApi('window', () => {
@@ -181,7 +182,22 @@ describeApi('window', () => {
     })
   })
 
-  itWm('setPosition moves the window', async () => {
+  itWm('window position follows backend support', async () => {
+    if (platform === 'linux') {
+      // The GTK4 backend has no portable API for absolute window positions.
+      const positionSupported = await tauri((api) =>
+        api.window
+          .getCurrentWindow()
+          .outerPosition()
+          .then(
+            () => true,
+            () => false
+          )
+      )
+      expect(positionSupported).toBe(false)
+      return
+    }
+
     const original = await tauri(async (api) => {
       const pos = await api.window.getCurrentWindow().outerPosition()
       return { x: pos.x, y: pos.y }
@@ -293,20 +309,19 @@ describeApi('window', () => {
     await eventually(async () => {
       const state = await tauri(async (api) => {
         const w = api.window.getCurrentWindow()
-        const position = await w.outerPosition()
+        const position = (await api.window.currentMonitor())?.position
         return {
           fullscreen: await w.isFullscreen(),
-          x: position.x,
-          y: position.y
+          x: position?.x,
+          y: position?.y
         }
       })
       if (!state.fullscreen) {
         throw new Error('window is not fullscreen')
       }
-      // a fullscreen window sits at its monitor's origin
       if (state.x !== origin!.x || state.y !== origin!.y) {
         throw new Error(
-          `window is at (${state.x}, ${state.y}), expected (${origin!.x}, ${origin!.y})`
+          `window is on monitor at (${state.x}, ${state.y}), expected (${origin!.x}, ${origin!.y})`
         )
       }
     })

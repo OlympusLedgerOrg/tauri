@@ -55,7 +55,7 @@ jobs:
           sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev
 
       - run: |
-          npm i -g --force corepack@0.34.0
+          npm i -g --force corepack@0.36.0
           corepack enable pnpm
       - name: setup node
         uses: actions/setup-node@v7

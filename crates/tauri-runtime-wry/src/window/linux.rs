@@ -200,7 +200,7 @@ mod tests {
 
     // the window is smaller than the webview that it holds
     assert_eq!((window.width(), window.height()), (300, 200));
-    assert_eq!(webview.allocation().width(), container.allocation().width());
+    assert_eq!(webview.width(), container.width());
 
     // a webview has the room in the first frame that draws the container with it
     let drawn = Rc::new(Cell::new(None));
@@ -210,8 +210,11 @@ mod tests {
     frame_clock.connect_after_paint({
       let drawn = drawn.clone();
       move |_| {
-        if container.allocation().width() == 500 && drawn.get().is_none() {
-          drawn.set(Some((webview.allocation(), container.allocation())));
+        if container.width() == 500 && drawn.get().is_none() {
+          drawn.set(Some((
+            (webview.width(), webview.height()),
+            (container.width(), container.height()),
+          )));
         }
       }
     });
@@ -220,9 +223,6 @@ mod tests {
     let (webview, container) = drawn
       .get()
       .expect("the container was drawn with its new room");
-    assert_eq!(
-      (webview.width(), webview.height()),
-      (container.width(), container.height())
-    );
+    assert_eq!(webview, container);
   }
 }

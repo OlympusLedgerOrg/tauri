@@ -442,16 +442,19 @@ mod tests {
       .and_then(|p| p.get("crates-io"))
       .and_then(|p| p.as_table())
       .expect("[patch.crates-io] must be rendered for path dependencies");
-    assert_eq!(
-      patch.len(),
-      3,
-      "unexpected [patch.crates-io] entries: {patch:?}"
-    );
-    for (name, crate_dir) in [
+    let expected_patches = [
       ("tauri", "crates/tauri"),
       ("tauri-utils", "crates/tauri-utils"),
       ("tauri-plugin", "crates/tauri-plugin"),
-    ] {
+      ("tao", "ports/tao"),
+      ("wry", "ports/wry"),
+    ];
+    assert_eq!(
+      patch.len(),
+      expected_patches.len(),
+      "unexpected [patch.crates-io] entries: {patch:?}"
+    );
+    for (name, crate_dir) in expected_patches {
       let dep = patch
         .get(name)
         .and_then(|d| d.as_table())

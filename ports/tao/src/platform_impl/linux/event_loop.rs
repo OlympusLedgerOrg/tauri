@@ -82,8 +82,8 @@ pub struct EventLoopWindowTarget<T> {
 
 impl<T> EventLoopWindowTarget<T> {
   #[inline]
-  pub fn monitor_from_point(&self, _: f64, _: f64) -> Option<MonitorHandle> {
-    None
+  pub fn monitor_from_point(&self, x: f64, y: f64) -> Option<MonitorHandle> {
+    monitor::monitor_from_point(&self.display, x, y)
   }
 
   #[inline]
@@ -503,8 +503,11 @@ impl<T: 'static> EventLoop<T> {
 
               // Allow resizing unmaximized non-fullscreen undecorated window
               let fullscreen_ = fullscreen.clone();
-              let window_clone = window.clone();
+              let window_weak = window.downgrade();
               motion_event_controller.connect_motion(move |_, cx, cy| {
+                let Some(window_clone) = window_weak.upgrade() else {
+                  return;
+                };
                 if !window_clone.is_decorated()
                   && window_clone.is_resizable()
                   && !window_clone.is_maximized()
@@ -528,8 +531,11 @@ impl<T: 'static> EventLoop<T> {
 
               // FIXME: This does nothing if the window has a visible child since the child consumes the click event.
               // Is this even needed?
-              let window_clone = window.clone();
+              let window_weak = window.downgrade();
               primary_click_controller.connect_pressed(move |event, _, cx, cy| {
+                let Some(window_clone) = window_weak.upgrade() else {
+                  return;
+                };
                 if !window_clone.is_decorated()
                   && window_clone.is_resizable()
                   && !window_clone.is_maximized()
@@ -658,8 +664,11 @@ impl<T: 'static> EventLoop<T> {
               });
 
               let tx_clone = event_tx.clone();
-              let window_clone = window.clone();
+              let window_weak = window.downgrade();
               motion_event_controller.connect_motion(move |_, x, y| {
+                let Some(window_clone) = window_weak.upgrade() else {
+                  return;
+                };
                 if cursor_moved {
                   let scale_factor = window_clone.scale_factor();
                   if let Err(e) = tx_clone.send_blocking(Event::WindowEvent {

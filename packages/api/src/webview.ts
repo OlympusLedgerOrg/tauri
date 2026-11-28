@@ -772,7 +772,7 @@ class Webview {
    */
   async onDragDropEvent(
     handler: EventCallback<DragDropEvent>
-  ): Promise<UnlistenFn> {
+  ): Promise<() => Promise<void>> {
     type DragPayload = { paths: string[]; position: PhysicalPosition }
 
     const unlistenDragEnter = await this.listen<DragPayload>(
@@ -825,10 +825,10 @@ class Webview {
 
     return async () => {
       await Promise.all([
-        unlistenDragEnter(),
-        unlistenDragDrop(),
-        unlistenDragOver(),
-        unlistenDragLeave()
+        Promise.resolve(unlistenDragEnter()),
+        Promise.resolve(unlistenDragDrop()),
+        Promise.resolve(unlistenDragOver()),
+        Promise.resolve(unlistenDragLeave())
       ])
     }
   }

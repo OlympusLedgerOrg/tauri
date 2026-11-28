@@ -731,8 +731,11 @@ impl Window {
   }
 
   #[inline]
-  pub fn monitor_from_point(&self, _: f64, _: f64) -> Option<RootMonitorHandle> {
-    None
+  pub fn monitor_from_point(&self, x: f64, y: f64) -> Option<RootMonitorHandle> {
+    self
+      .run_on_main_thread(move |window| monitor::monitor_from_point(&RootExt::display(window), x, y))
+      .flatten()
+      .map(|inner| RootMonitorHandle { inner })
   }
 
   #[cfg(feature = "rwh_04")]

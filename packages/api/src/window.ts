@@ -2408,7 +2408,7 @@ class Window {
    */
   async onDragDropEvent(
     handler: EventCallback<DragDropEvent>
-  ): Promise<UnlistenFn> {
+  ): Promise<() => Promise<void>> {
     type DragPayload = { paths: string[]; position: PhysicalPosition }
 
     const unlistenDrag = await this.listen<DragPayload>(
@@ -2461,10 +2461,10 @@ class Window {
 
     return async () => {
       await Promise.all([
-        unlistenDrag(),
-        unlistenDrop(),
-        unlistenDragOver(),
-        unlistenCancel()
+        Promise.resolve(unlistenDrag()),
+        Promise.resolve(unlistenDrop()),
+        Promise.resolve(unlistenDragOver()),
+        Promise.resolve(unlistenCancel())
       ])
     }
   }
@@ -2490,7 +2490,9 @@ class Window {
    * returned function when the listener's own scope ends, e.g. on page navigation
    * or when a component unmounts.
    */
-  async onFocusChanged(handler: EventCallback<boolean>): Promise<UnlistenFn> {
+  async onFocusChanged(
+    handler: EventCallback<boolean>
+  ): Promise<() => Promise<void>> {
     const unlistenFocus = await this.listen<PhysicalPosition>(
       TauriEvent.WINDOW_FOCUS,
       (event) => {
@@ -2504,7 +2506,10 @@ class Window {
       }
     )
     return async () => {
-      await Promise.all([unlistenFocus(), unlistenBlur()])
+      await Promise.all([
+        Promise.resolve(unlistenFocus()),
+        Promise.resolve(unlistenBlur())
+      ])
     }
   }
 

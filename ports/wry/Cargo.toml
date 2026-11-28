@@ -189,6 +189,7 @@ sha2 = "0.11"
 base64 = "0.23"
 jni = "0.21"
 ndk = "0.9"
+tao = { version = "0.38", path = "../tao", default-features = false }
 tao-macros = "0.1.4"
 libc = "0.2"
 dom_query = { version = "0.30.0", default-features = false }
