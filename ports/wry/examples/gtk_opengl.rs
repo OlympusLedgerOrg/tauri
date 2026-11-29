@@ -2,18 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-License-Identifier: MIT
 
-// Copyright 2020-2023 Tauri Programme within The Commons Conservancy
-// SPDX-License-Identifier: Apache-2.0
-// SPDX-License-Identifier: MIT
-
 use tao::{
   event::{Event, WindowEvent},
   event_loop::{ControlFlow, EventLoop},
   window::WindowBuilder,
 };
 use wry::{
-  dpi::{LogicalPosition, LogicalSize},
   Rect, WebViewBuilder,
+  dpi::{LogicalPosition, LogicalSize},
 };
 
 fn main() -> wry::Result<()> {

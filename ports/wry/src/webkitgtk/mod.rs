@@ -172,7 +172,10 @@ impl InnerWebView {
     Self::attach_handlers(&webview, web_context, &mut attributes);
 
     // IPC handler
-    Self::attach_ipc_handler(webview.clone(), &mut attributes);
+    let ipc_enabled = attributes.ipc_handler.is_some();
+    if let Some(ipc_handler) = attributes.ipc_handler.take() {
+      Self::attach_ipc_handler(&webview, ipc_handler);
+    }
 
     // Drag drop handler
     if let Some(drag_drop_handler) = attributes.drag_drop_handler.take() {
@@ -204,7 +207,9 @@ impl InnerWebView {
     };
 
     // Initialize message handler
-    w.init("Object.defineProperty(window, 'ipc', { value: Object.freeze({ postMessage: function(x) { window.webkit.messageHandlers['ipc'].postMessage(x) } }) })", true)?;
+    if ipc_enabled {
+      w.init("Object.defineProperty(window, 'ipc', { value: Object.freeze({ postMessage: function(x) { window.webkit.messageHandlers['ipc'].postMessage(x) } }) })", true)?;
+    }
 
     // Initialize scripts
     for init_script in attributes.initialization_scripts {
@@ -570,25 +575,27 @@ impl InnerWebView {
     Ok(is_in_fixed_parent)
   }
 
-  fn attach_ipc_handler(webview: WebView, attributes: &mut WebViewAttributes) {
-    // Message handler
-    let ipc_handler = attributes.ipc_handler.take();
+  fn attach_ipc_handler(webview: &WebView, ipc_handler: Box<dyn Fn(Request<String>)>) {
     let manager = webview
       .user_content_manager()
       .expect("WebView does not have UserContentManager");
 
+    // The manager belongs to the view, so keep a weak reference in its signal handler.
+    let webview = webview.downgrade();
     // Connect before registering as recommended by the docs
     manager.connect_script_message_received(None, move |_m, msg| {
       #[cfg(feature = "tracing")]
       let _span = tracing::info_span!(parent: None, "wry::ipc::handle").entered();
 
-      if let Some(ipc_handler) = &ipc_handler {
-        ipc_handler(
-          Request::builder()
-            .uri(webview.uri().unwrap().to_string())
-            .body(msg.to_string())
-            .unwrap(),
-        );
+      if let Some(webview) = webview.upgrade() {
+        let uri = webview.uri().map(|uri| uri.to_string()).unwrap_or_default();
+        match Request::builder().uri(uri).body(msg.to_string()) {
+          Ok(request) => ipc_handler(request),
+          Err(_error) => {
+            #[cfg(feature = "tracing")]
+            tracing::warn!("WebView received invalid IPC request: {_error}");
+          }
+        }
       }
     });
 

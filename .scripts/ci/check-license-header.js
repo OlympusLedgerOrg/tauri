@@ -15,6 +15,12 @@ const bundlerLicense =
   '// Copyright 2016-2019 Cargo-Bundle developers <https://github.com/burtonageo/cargo-bundle>'
 const denoLicense =
   '// Copyright 2018-2023 the Deno authors. All rights reserved. MIT license.'
+// files vendored from apple-codesign keep their original MPL-2.0 notice
+const mplLicense =
+  '// This Source Code Form is subject to the terms of the Mozilla Public'
+const mplVendored = [
+  path.join('crates', 'tauri-macos-sign', 'src', 'apple_codesign')
+]
 
 const extensions = ['.rs', '.js', '.ts', '.yml', '.swift', '.kt']
 const ignore = [
@@ -28,7 +34,8 @@ const ignore = [
 ]
 
 async function checkFile(file) {
-  const pathParts = path.normalize(file).split(path.sep)
+  const normalizedFile = path.normalize(file)
+  const pathParts = normalizedFile.split(path.sep)
   if (
     extensions.some((e) => file.endsWith(e))
     && !ignore.some((i) => pathParts.includes(i))
@@ -42,6 +49,14 @@ async function checkFile(file) {
     let contents = ``
     let i = 0
     for await (let line of rl) {
+      // accept vendored apple-codesign code under the MPL-2.0 license
+      if (
+        line === mplLicense
+        && mplVendored.some((d) => normalizedFile.startsWith(d + path.sep))
+      ) {
+        return false
+      }
+
       // ignore empty lines, allow shebang and bundler license
       if (
         line.length === 0

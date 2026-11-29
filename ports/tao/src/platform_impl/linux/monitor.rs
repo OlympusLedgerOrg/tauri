@@ -135,3 +135,13 @@ pub fn available_monitors<W: DisplayExt>(display: &W) -> VecDeque<MonitorHandle>
     .map(|monitor| MonitorHandle::new(monitor.unwrap()))
     .collect()
 }
+
+pub fn monitor_from_point<W: DisplayExt>(display: &W, x: f64, y: f64) -> Option<MonitorHandle> {
+  available_monitors(display).into_iter().find(|monitor| {
+    let position = monitor.position();
+    let size = monitor.size();
+    let left = f64::from(position.x);
+    let top = f64::from(position.y);
+    x >= left && y >= top && x < left + f64::from(size.width) && y < top + f64::from(size.height)
+  })
+}

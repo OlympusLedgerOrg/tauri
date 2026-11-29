@@ -54,6 +54,8 @@ jobs:
 
       - name: setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: enable KVM
         run: |

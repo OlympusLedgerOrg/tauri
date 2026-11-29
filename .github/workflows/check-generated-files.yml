@@ -19,6 +19,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   changes:
     runs-on: ubuntu-latest
@@ -51,7 +54,7 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          npm i -g --force corepack@0.34.0
+          npm i -g --force corepack@0.36.0
           corepack enable pnpm
       - uses: actions/setup-node@v7
         with:
@@ -83,8 +86,6 @@ jobs:
           sudo find /etc/apt/sources.list.d -maxdepth 1 -type f -exec grep -l "packages.microsoft.com" {} \; | xargs -r sudo rm -f
           sudo apt-get update
           sudo apt-get install -y libgtk-4-dev
-
-      - uses: Swatinem/rust-cache@v2
 
       - name: generate schemas
         run: cargo build --manifest-path ./crates/tauri-schema-generator/Cargo.toml
