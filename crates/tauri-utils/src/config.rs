@@ -2488,6 +2488,9 @@ pub struct WindowConfig {
   ///
   /// By default wry passes `--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection`
   /// so if you set this, you also need to disable these components by yourself if you want.
+  ///
+  /// Setting this prevents wry from automatically adding the proxy argument for
+  /// [`proxy_url`](Self::proxy_url); include `--proxy-server=<url>` in the arguments if you need a proxy.
   #[serde(default, alias = "additional-browser-args")]
   pub additional_browser_args: Option<String>,
   /// Whether or not the window has shadow.
@@ -2537,6 +2540,11 @@ pub struct WindowConfig {
   /// ## Platform-specific
   ///
   /// - **macOS**: Requires the `macos-proxy` feature flag and only compiles for macOS 14+.
+  /// - **Windows**:
+  ///   - Implemented via the `--proxy-server` browser argument; webview instances with different
+  ///     proxy URLs must also have different [data directories](Self::data_directory).
+  ///   - Ignored if [`additional_browser_args`](Self::additional_browser_args) is also set;
+  ///     include `--proxy-server=<url>` in `additional_browser_args` instead.
   #[serde(alias = "proxy-url")]
   pub proxy_url: Option<Url>,
   /// Whether page zooming by hotkeys is enabled
@@ -2650,7 +2658,7 @@ pub struct WindowConfig {
   ///
   /// #### Platform-specific:
   ///
-  /// - **Windows**: WebViews with different values for settings like `additionalBrowserArgs`, `browserExtensionsEnabled` or `scrollBarStyle` must have different data directories.
+  /// - **Windows**: WebViews with different values for settings like `additionalBrowserArgs`, `proxyUrl`, `browserExtensionsEnabled` or `scrollBarStyle` must have different data directories.
   /// - **macOS / iOS**: Unsupported, use `profileIdentifier` instead.
   /// - **Android**: Unsupported.
   #[serde(default, alias = "data-directory")]
@@ -2918,7 +2926,7 @@ impl CspDirectiveSources {
   /// Whether the given source is configured on this directive or not.
   pub fn contains(&self, source: &str) -> bool {
     match self {
-      Self::Inline(s) => s.contains(&format!("{source} ")) || s.contains(&format!(" {source}")),
+      Self::Inline(s) => s.split_whitespace().any(|token| token == source),
       Self::List(l) => l.contains(&source.into()),
     }
   }
@@ -3451,8 +3459,22 @@ pub struct SecurityConfig {
   /// The Content Security Policy that will be injected on all HTML files on the built application.
   /// If `devCsp` is not specified, this value is also injected on dev.
   ///
+  /// When this option is set, Tauri parses all the frontend assets, and changes the Content Security Policy
+  /// to only allow loading of your own scripts and styles by injecting nonce and hash sources in addition to this setting.
+  ///
   /// This is a really important part of the configuration since it helps you ensure your WebView is secured.
   /// See <https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP>.
+  ///
+  /// ## Common mistakes
+  ///
+  /// Avoid allowing `data:` and `blob:` scheme URLs in `script-src` like `script-src data: blob: ...`,
+  /// this will allow attackers to bypass the protection from the nonces and hashes we inject.
+  /// For example, these will execute when the CSP looks something like `script-src data: blob: 'nonce-rAnd0m';`:
+  ///
+  /// ```html
+  /// <script src="data:text/javascript,alert(document.cookie)"></script>
+  /// <script src="blob:https://app.localhost/abc-123"></script>
+  /// ```
   pub csp: Option<Csp>,
   /// The Content Security Policy that will be injected on all HTML files on development.
   ///
@@ -6303,6 +6325,29 @@ mod test {
       HeaderSource::List(vec!["https://a.example".into(), "https://b.example".into()]).to_string(),
       "https://a.example, https://b.example"
     );
+  }
+
+  #[test]
+  fn csp_directive_sources_contains() {
+    let inline = CspDirectiveSources::Inline("self".into());
+    assert!(inline.contains("self"));
+    assert!(!inline.contains("sel"));
+
+    let inline_multi = CspDirectiveSources::Inline("'self' https://tauri.app".into());
+    assert!(inline_multi.contains("'self'"));
+    assert!(inline_multi.contains("https://tauri.app"));
+    assert!(!inline_multi.contains("https://tauri.app.example"));
+    assert!(!inline_multi.contains("tauri.app"));
+
+    let inline_whitespace = CspDirectiveSources::Inline("  'self'\thttps://tauri.app  \n".into());
+    assert!(inline_whitespace.contains("'self'"));
+    assert!(inline_whitespace.contains("https://tauri.app"));
+    assert!(!inline_whitespace.contains("https://tauri.app.example"));
+    assert!(!inline_whitespace.contains("tauri.app"));
+
+    let list = CspDirectiveSources::List(vec!["'self'".into()]);
+    assert!(list.contains("'self'"));
+    assert!(!list.contains("sel"));
   }
 
   #[test]
