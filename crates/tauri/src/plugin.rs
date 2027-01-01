@@ -1036,51 +1036,6 @@ fn initialize<R: Runtime>(
     .map_err(|e| Error::PluginInitialization(plugin.name().to_string(), e.to_string()))
 }
 
-#[cfg(test)]
-mod tests {
-  use super::*;
-  use std::sync::{
-    Arc,
-    atomic::{AtomicUsize, Ordering},
-  };
-
-  struct CountingPlugin(Arc<AtomicUsize>);
-
-  impl Plugin<crate::test::MockRuntime> for CountingPlugin {
-    fn name(&self) -> &'static str {
-      "counting"
-    }
-
-    fn initialize(
-      &mut self,
-      _app: &AppHandle<crate::test::MockRuntime>,
-      _config: JsonValue,
-    ) -> Result<(), Box<dyn std::error::Error>> {
-      self.0.fetch_add(1, Ordering::SeqCst);
-      Ok(())
-    }
-  }
-
-  #[test]
-  fn initialize_all_skips_plugins_already_initialized_at_registration() {
-    let app = crate::test::mock_app();
-    let count = Arc::new(AtomicUsize::new(0));
-    let mut plugin: Box<dyn Plugin<crate::test::MockRuntime>> =
-      Box::new(CountingPlugin(count.clone()));
-    let mut store = PluginStore::default();
-
-    store
-      .initialize(&mut plugin, app.handle(), &app.config().plugins)
-      .unwrap();
-    store.register_initialized(plugin);
-    store
-      .initialize_all(app.handle(), &app.config().plugins)
-      .unwrap();
-
-    assert_eq!(count.load(Ordering::SeqCst), 1);
-  }
-}
-
 /// Permission state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -1129,5 +1084,50 @@ impl<'de> Deserialize<'de> for PermissionState {
       "prompt-with-rationale" => Ok(Self::PromptWithRationale),
       _ => Err(DeError::custom(format!("unknown permission state '{s}'"))),
     }
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  use std::sync::{
+    Arc,
+    atomic::{AtomicUsize, Ordering},
+  };
+
+  struct CountingPlugin(Arc<AtomicUsize>);
+
+  impl Plugin<crate::test::MockRuntime> for CountingPlugin {
+    fn name(&self) -> &'static str {
+      "counting"
+    }
+
+    fn initialize(
+      &mut self,
+      _app: &AppHandle<crate::test::MockRuntime>,
+      _config: JsonValue,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+      self.0.fetch_add(1, Ordering::SeqCst);
+      Ok(())
+    }
+  }
+
+  #[test]
+  fn initialize_all_skips_plugins_already_initialized_at_registration() {
+    let app = crate::test::mock_app();
+    let count = Arc::new(AtomicUsize::new(0));
+    let mut plugin: Box<dyn Plugin<crate::test::MockRuntime>> =
+      Box::new(CountingPlugin(count.clone()));
+    let mut store = PluginStore::default();
+
+    store
+      .initialize(&mut plugin, app.handle(), &app.config().plugins)
+      .unwrap();
+    store.register_initialized(plugin);
+    store
+      .initialize_all(app.handle(), &app.config().plugins)
+      .unwrap();
+
+    assert_eq!(count.load(Ordering::SeqCst), 1);
   }
 }
